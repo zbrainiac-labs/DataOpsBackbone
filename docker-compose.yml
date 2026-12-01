@@ -24,7 +24,7 @@ services:
       - sonarnet
 
   db:
-    image: postgres:17.11
+    image: postgres:17.12
     container_name: sonarqube_db
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -105,7 +105,7 @@ services:
   # runners -> otel-collector -> VictoriaTraces (spans) + VictoriaMetrics (spanmetrics)
   # -> Grafana http://localhost:3000. All ports bound to localhost only.
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.164.0
+    image: otel/opentelemetry-collector-contrib:0.166.0
     container_name: otel-collector
     restart: unless-stopped
     command: ["--config=/etc/otelcol/config.yaml"]
@@ -122,7 +122,7 @@ services:
       - otelnet
 
   victoriatraces:
-    image: victoriametrics/victoria-traces:v0.12.1
+    image: victoriametrics/victoria-traces:v0.13.0
     container_name: victoriatraces
     restart: unless-stopped
     command:
@@ -141,7 +141,7 @@ services:
       - otelnet
 
   victoriametrics:
-    image: victoriametrics/victoria-metrics:v1.155.0
+    image: victoriametrics/victoria-metrics:v1.157.0
     container_name: victoriametrics
     restart: unless-stopped
     command:
@@ -157,7 +157,7 @@ services:
       - otelnet
 
   grafana:
-    image: grafana/grafana:13.3.0
+    image: grafana/grafana:13.3.2
     container_name: grafana
     restart: unless-stopped
     depends_on: [victoriatraces, victoriametrics]
@@ -185,7 +185,7 @@ services:
       - otelnet
 
   nginx-server:
-    image: nginx:1.31.8-alpine
+    image: nginx:1.31.10-alpine
     container_name: test-unit-reports
     ports:
       - "8080:80"
