@@ -1,6 +1,6 @@
 services:
   sonarqube:
-    image: brainiac/sonarqube
+    image: sonarqube:community
     container_name: sonarqube
     depends_on:
       db:
@@ -185,19 +185,74 @@ services:
       - otelnet
 
   nginx-server:
-    image: nginx:1.31.8-alpine
+    image: chainguard/nginx:latest
     container_name: test-unit-reports
     ports:
-      - "8080:80"
+      - "8090:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
       - sql_unit_report:/usr/share/nginx/html:ro
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:80/ || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+    networks:
+      - sonarnet
+
+  # Dependency-Track (SBOM analysis), sharing the SonarQube Postgres (`db`).
+  # One-shot: idempotently create the dtrack role + database (initdb.d only runs
+  # on a fresh volume, so it can't be used for an existing `db`).
+  dtrack-db-init:
+    image: postgres:17.11
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      DTRACK_DB_PASSWORD: ${DTRACK_DB_PASSWORD:-dtrack}
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -e
+        psql -v ON_ERROR_STOP=1 -v pw="$$DTRACK_DB_PASSWORD" <<'SQL'
+        SELECT 'CREATE ROLE dtrack LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dtrack')\gexec
+        ALTER ROLE dtrack WITH LOGIN PASSWORD :'pw';
+        SELECT 'CREATE DATABASE dtrack OWNER dtrack' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'dtrack')\gexec
+        SQL
+    networks:
+      - sonarnet
+
+  dtrack-apiserver:
+    image: ghcr.io/dependencytrack/apiserver:5.2.1
+    container_name: dtrack-apiserver
+    restart: unless-stopped
+    depends_on:
+      dtrack-db-init:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+    environment:
+      DT_DATASOURCE_URL: jdbc:postgresql://db:5432/dtrack
+      DT_DATASOURCE_USERNAME: dtrack
+      DT_DATASOURCE_PASSWORD: ${DTRACK_DB_PASSWORD:-dtrack}
+    ports:
+      - "127.0.0.1:8081:8080"  # 8080 is taken by nginx-server
+    volumes:
+      - dtrack_data:/data
+    networks:
+      - sonarnet
+
+  dtrack-frontend:
+    image: ghcr.io/dependencytrack/frontend:5.2.1
+    container_name: dtrack-frontend
+    restart: unless-stopped
+    environment:
+      # Called by the browser, so it must be the host-published API port
+      API_BASE_URL: http://localhost:8081
+    ports:
+      - "127.0.0.1:8082:8080"
     networks:
       - sonarnet
 
@@ -229,6 +284,7 @@ volumes:
   vtdata:
   vmdata:
   grafanadata:
+  dtrack_data:
 
   sql_unit_report:
     name: sql_unit_report

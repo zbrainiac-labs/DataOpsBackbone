@@ -91,7 +91,6 @@ permissions:
   id-token: write
   contents: write
   actions: read
-  checks: write
 
 jobs:
   pipeline:

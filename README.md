@@ -113,7 +113,8 @@ DataOpsBackbone provides a **single reusable GitHub Actions workflow** that all 
 # In each consumer repo (.github/workflows/pipeline.yml):
 permissions:
   id-token: write
-  contents: read
+  contents: write  # release job creates the GitHub release
+  actions: read    # finish job reads job timings (OTEL)
 
 jobs:
   pipeline:
@@ -201,7 +202,6 @@ permissions:
   id-token: write
   contents: write
   actions: read
-  checks: write
 ```
 
 **4. No secrets needed** — remove `SNOW_CONFIG_B64` org secret after verification.
@@ -414,9 +414,9 @@ Examples:
 
 The history lives in UnitTH run stores, one JSON file per project in `./unitth-store/` (mounted at `/home/docker/unitth-store` in both runners):
 
-- `sql-validate.sh` ingests each new CTRF run into `unitth-store/<owner>_<repo>.json` and rebuilds the report on http://localhost:8080 from all stores (`--store-dir`). Each store keeps the newest 100 runs.
+- `sql-validate.sh` ingests each new CTRF run into its project in the SQLite run store `unitth-store/unitth.db` (project `<owner>_<repo>` from `GITHUB_REPOSITORY`, so a transferred repo keeps one project) and rebuilds the report on http://localhost:8080 from all projects. Each project keeps the newest 100 runs.
 - The run folder in `./sql-unit-reports/` is deleted only after UnitTH reports `ingest=ok` for that run. A copy of the CTRF file stays in the job workspace for the SonarQube conversion step.
-- Concurrent runs of the same project are serialised by a lock on `<store>.lock`. After 60 s the ingest is skipped with a warning and the run folder is kept.
+- Concurrent runs are serialised by a lock on `unitth.db.lock`. After 60 s the ingest is skipped with a warning and the run folder is kept.
 - Old run folders are moved into the stores once with `UnitTH/e2e/migrate-ctrf-history.sh` (dry-run by default, `--apply` to delete). Back up `./sql-unit-reports/` into `./archive/` first.
 
 ### Pipeline tracing (OpenTelemetry)
