@@ -75,7 +75,7 @@ This builds Docker images (runner + SonarQube) and starts all services. Wait ~2 
 
 Verify:
 - SonarQube: http://localhost:9000
-- Test Reports: http://localhost:8080
+- Test Reports: http://localhost:8090
 
 ## Step 4: Fork a Consumer Repo (2 min)
 
@@ -91,7 +91,6 @@ permissions:
   id-token: write
   contents: write
   actions: read
-  checks: write
 
 jobs:
   pipeline:
@@ -123,7 +122,7 @@ Open GitHub Actions to see the 6-job pipeline:
 ## Step 6: Check Results
 
 - **SonarQube**: http://localhost:9000 - see issues, quality gate status
-- **Test Reports**: http://localhost:8080 - SQL test history
+- **Test Reports**: http://localhost:8090 - SQL test history
 - **GitHub Step Summary**: click the Actions run for deployment summary + timing
 
 ## Next Steps

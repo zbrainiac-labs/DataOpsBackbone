@@ -21,13 +21,18 @@ runs:
   steps:
     - id: connect
       shell: bash
+      env:
+        USE_OIDC: ${{ inputs.use_oidc }}
+        SNOWFLAKE_ACCOUNT: ${{ inputs.snowflake_account }}
+        SNOW_CONFIG_B64: ${{ inputs.snow_config_b64 }}
       run: |
         set -Eeuo pipefail
         mkdir -p $HOME/.snowflake
-        if [[ "${{ inputs.use_oidc }}" == "true" ]]; then
+        if [[ "$USE_OIDC" == "true" ]]; then
+          [[ "$SNOWFLAKE_ACCOUNT" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::Invalid SNOWFLAKE_ACCOUNT"; exit 1; }
           cat > $HOME/.snowflake/config.toml <<TOML
         [connections.default]
-        account = "${{ inputs.snowflake_account }}"
+        account = "$SNOWFLAKE_ACCOUNT"
         user = "SVC_CICD"
         role = "CICD"
         warehouse = "MD_TEST_WH"
@@ -38,7 +43,7 @@ runs:
           echo "CONNECTION_NAME=default" >> $GITHUB_ENV
           echo "connection-name=default" >> $GITHUB_OUTPUT
         else
-          export SNOW_CONFIG_B64="${{ inputs.snow_config_b64 }}"
+          export SNOW_CONFIG_B64
           bash /usr/local/bin/snowflake-config-setup.sh
           CONNECTION_NAME=$(grep -oP '^\[connections\.\K[^\]]+' $HOME/.snowflake/config.toml | head -1)
           PAT=$(grep -oP '^token\s*=\s*"\K[^"]+' $HOME/.snowflake/config.toml | head -1 || true)

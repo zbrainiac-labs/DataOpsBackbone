@@ -24,11 +24,8 @@
 
 name: DataOps Pipeline
 
-permissions:
-  id-token: write
-  contents: write
-  actions: read
-  checks: write
+# No default token scopes; each job requests only what it uses (id-token: OIDC in snowflake-connect)
+permissions: {}
 
 on:
   workflow_call:
@@ -119,6 +116,9 @@ jobs:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: self-hosted
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       connection_name: ${{ steps.sf.outputs.connection-name }}
       pipeline_start: ${{ steps.info.outputs.pipeline_start }}
@@ -128,21 +128,26 @@ jobs:
 
       - name: Show repo info
         id: info
+        env:
+          DRY_RUN_INPUT: ${{ inputs.DRY_RUN }}
         run: |
           set -Eeuo pipefail
           echo "pipeline_start=$(date +%s%N)" >> "$GITHUB_OUTPUT"
           echo "Project: $PROJECT_KEY | Sonar: $SONAR_PROJECT_KEY | Branch: $SONAR_BRANCH_NAME | Release #: $RELEASE_NUM"
           echo "DCM Project: $DCM_PROJECT_IDENTIFIER | Database: $SOURCE_DATABASE | Schema: $SOURCE_SCHEMA"
-          echo "DRY_RUN: ${{ inputs.DRY_RUN }} | OTEL: $OTEL_ENABLED (endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-none})"
+          echo "DRY_RUN: $DRY_RUN_INPUT | OTEL: $OTEL_ENABLED (endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-none})"
 
       - name: Validate inputs
+        env:
+          USE_OIDC_INPUT: ${{ inputs.USE_OIDC }}
+          SNOWFLAKE_ACCOUNT_INPUT: ${{ inputs.SNOWFLAKE_ACCOUNT }}
         run: |
           set -Eeuo pipefail
           validate() {
             [[ "$SOURCE_DATABASE" =~ ^[A-Z0-9_]+$ ]] || { echo "::error::Invalid SOURCE_DATABASE: $SOURCE_DATABASE"; return 1; }
             [[ "$SOURCE_SCHEMA" =~ ^[A-Za-z0-9_]+$ ]] || { echo "::error::Invalid SOURCE_SCHEMA: $SOURCE_SCHEMA"; return 1; }
             [[ "$DCM_PROJECT_IDENTIFIER" =~ ^[A-Za-z0-9_.]+$ ]] || { echo "::error::Invalid DCM_PROJECT_IDENTIFIER: $DCM_PROJECT_IDENTIFIER"; return 1; }
-            if [[ "${{ inputs.USE_OIDC }}" == "true" && -z "${{ inputs.SNOWFLAKE_ACCOUNT }}" ]]; then
+            if [[ "$USE_OIDC_INPUT" == "true" && -z "$SNOWFLAKE_ACCOUNT_INPUT" ]]; then
               echo "::error::SNOWFLAKE_ACCOUNT is required when USE_OIDC=true"; return 1
             fi
           }
@@ -179,6 +184,9 @@ jobs:
     needs: prepare
     runs-on: self-hosted
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: "Trace: job start"
         run: otel_job_begin
@@ -202,10 +210,12 @@ jobs:
             --SOURCE_DATABASE="$SOURCE_DATABASE" --SOURCE_SCHEMA="$SOURCE_SCHEMA" --CONNECTION_NAME="$CONNECTION_NAME"
 
       - name: Run SQLFluff lint
+        env:
+          SQLFLUFF_FAIL_THRESHOLD_INPUT: ${{ inputs.SQLFLUFF_FAIL_THRESHOLD }}
         run: |
           set -Eeuo pipefail
           otel_step scan.sqlfluff -- bash /usr/local/bin/sqlfluff-to-sonar.sh \
-            "$(pwd)" "$(pwd)/sqlfluff_issues.json" "${{ inputs.SQLFLUFF_FAIL_THRESHOLD }}"
+            "$(pwd)" "$(pwd)/sqlfluff_issues.json" "$SQLFLUFF_FAIL_THRESHOLD_INPUT"
 
       # Runners are ephemeral: later jobs cannot see this file, so upload it here
       - name: Upload SQLFluff report
@@ -248,6 +258,9 @@ jobs:
     runs-on: self-hosted
     timeout-minutes: 20
     environment: ${{ inputs.DCM_TARGET }}
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       clone_schema: ${{ steps.clone.outputs.clone_schema }}
       work_dir: ${{ steps.clone.outputs.work_dir }}
@@ -323,6 +336,9 @@ jobs:
     if: ${{ !inputs.DRY_RUN }}
     runs-on: self-hosted
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     env:
       CLONE_SCHEMA: ${{ needs.deploy.outputs.clone_schema }}
     steps:
@@ -377,6 +393,9 @@ jobs:
     if: ${{ always() && inputs.CLONE_PER_BUILD && !inputs.DRY_RUN && needs.deploy.result != 'skipped' }}
     runs-on: self-hosted
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: "Trace: job start"
         run: otel_job_begin
@@ -411,6 +430,9 @@ jobs:
     runs-on: self-hosted
     timeout-minutes: 15
     environment: ${{ inputs.DCM_TARGET }}
+    permissions:
+      contents: write  # create GitHub release + tag
+      id-token: write
     steps:
       - name: "Trace: job start"
         run: otel_job_begin
@@ -466,6 +488,10 @@ jobs:
 
       - name: Deployment summary
         if: always()
+        env:
+          CLONE_PER_BUILD_INPUT: ${{ inputs.CLONE_PER_BUILD }}
+          DRY_RUN_INPUT: ${{ inputs.DRY_RUN }}
+          AUTH_MODE: ${{ inputs.USE_OIDC && 'OIDC' || 'SNOW_CONFIG_B64' }}
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<SUMMARY
           ## Deployment Summary
@@ -478,9 +504,9 @@ jobs:
           | Schema | $SOURCE_SCHEMA |
           | Release | v$RELEASE_NUM |
           | DCM Target | $DCM_TARGET |
-          | Clone Used | ${{ inputs.CLONE_PER_BUILD }} |
-          | Dry Run | ${{ inputs.DRY_RUN }} |
-          | Auth | ${{ inputs.USE_OIDC && 'OIDC' || 'SNOW_CONFIG_B64' }} |
+          | Clone Used | $CLONE_PER_BUILD_INPUT |
+          | Dry Run | $DRY_RUN_INPUT |
+          | Auth | $AUTH_MODE |
           SUMMARY
 
       - name: "Trace: job end"
@@ -495,11 +521,14 @@ jobs:
     if: ${{ always() && inputs.OTEL_ENABLED && needs.prepare.result != 'skipped' }}
     runs-on: self-hosted
     timeout-minutes: 5
+    permissions:
+      actions: read  # otel_queue_spans reads job timings
     steps:
       - name: Pipeline span + queue times
         env:
           GH_TOKEN: ${{ github.token }}
           PIPELINE_START: ${{ needs.prepare.outputs.pipeline_start }}
+          DRY_RUN_INPUT: ${{ inputs.DRY_RUN }}
           RESULTS: >-
             prepare=${{ needs.prepare.result }} scan=${{ needs.scan.result }} deploy=${{ needs.deploy.result }}
             validate=${{ needs.validate.result }} cleanup=${{ needs.cleanup.result }} release=${{ needs.release.result }}
@@ -510,4 +539,4 @@ jobs:
           otel_queue_spans
           otel_pipeline_end "${PIPELINE_START:-$(date +%s%N)}" "$STATUS" \
             "cicd.pipeline.result=$([[ $STATUS == 0 ]] && echo success || echo failure)" \
-            "cicd.dry_run=${{ inputs.DRY_RUN }}"
+            "cicd.dry_run=$DRY_RUN_INPUT"
