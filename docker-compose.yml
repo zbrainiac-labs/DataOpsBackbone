@@ -209,7 +209,7 @@ services:
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
-      DTRACK_DB_PASSWORD: ${DTRACK_DB_PASSWORD:-dtrack}
+      DTRACK_DB_PASSWORD: ${DTRACK_DB_PASSWORD:?set DTRACK_DB_PASSWORD in .env}
     entrypoint: ["bash", "-c"]
     command:
       - |
@@ -236,7 +236,7 @@ services:
     environment:
       DT_DATASOURCE_URL: jdbc:postgresql://db:5432/dtrack
       DT_DATASOURCE_USERNAME: dtrack
-      DT_DATASOURCE_PASSWORD: ${DTRACK_DB_PASSWORD:-dtrack}
+      DT_DATASOURCE_PASSWORD: ${DTRACK_DB_PASSWORD:?set DTRACK_DB_PASSWORD in .env}
     ports:
       - "127.0.0.1:8081:8080"  # 8080 is taken by nginx-server
     volumes:
