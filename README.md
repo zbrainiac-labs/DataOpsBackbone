@@ -56,7 +56,7 @@ graph TD
         postgres[PostgreSQL]
         runner1[Runner 1]
         runner2[Runner 2]
-        nginx["Nginx :8080"]
+        nginx["Nginx :8090"]
     end
     subgraph github_cloud [GitHub]
         consumer[Consumer Repos]
@@ -414,7 +414,7 @@ Examples:
 
 The history lives in UnitTH run stores, one JSON file per project in `./unitth-store/` (mounted at `/home/docker/unitth-store` in both runners):
 
-- `sql-validate.sh` ingests each new CTRF run into its project in the SQLite run store `unitth-store/unitth.db` (project `<owner>_<repo>` from `GITHUB_REPOSITORY`, so a transferred repo keeps one project) and rebuilds the report on http://localhost:8080 from all projects. Each project keeps the newest 100 runs.
+- `sql-validate.sh` ingests each new CTRF run into its project in the SQLite run store `unitth-store/unitth.db` (project `<owner>_<repo>` from `GITHUB_REPOSITORY`, so a transferred repo keeps one project) and rebuilds the report on http://localhost:8090 from all projects. Each project keeps the newest 100 runs.
 - The run folder in `./sql-unit-reports/` is deleted only after UnitTH reports `ingest=ok` for that run. A copy of the CTRF file stays in the job workspace for the SonarQube conversion step.
 - Concurrent runs are serialised by a lock on `unitth.db.lock`. After 60 s the ingest is skipped with a warning and the run folder is kept.
 - Old run folders are moved into the stores once with `UnitTH/e2e/migrate-ctrf-history.sh` (dry-run by default, `--apply` to delete). Back up `./sql-unit-reports/` into `./archive/` first.
@@ -517,7 +517,7 @@ bash local-ci/snow-config.sh | gh secret set SNOW_CONFIG_B64 --org zbrainiac-lab
   > **Warning**: Never use example passwords in production. Set unique, strong values in your `.env` file.
 3. Push to any consumer repo — the reusable workflow triggers automatically
 4. Check results in SonarQube
-5. Monitor SQL test results (incl. history) at: [http://localhost:8080](http://localhost:8080)
+5. Monitor SQL test results (incl. history) at: [http://localhost:8090](http://localhost:8090)
 6. Pipeline reports and traces in Grafana: [http://localhost:3000](http://localhost:3000) (read-only without login; admin: `GRAFANA_ADMIN_PASSWORD`)
 
 ---
@@ -530,7 +530,7 @@ bash local-ci/snow-config.sh | gh secret set SNOW_CONFIG_B64 --org zbrainiac-lab
 | `db` | PostgreSQL backend for SonarQube (optional dump in `sonarqube/db-init/`) | - |
 | `sonar-init` | One-shot: shared Sonar token + custom rules, then exits | - |
 | `runner` (x2) | Ephemeral org-level self-hosted GitHub runners | - |
-| `nginx-server` | Serves UnitTestHistory HTML reports | 8080 |
+| `nginx-server` | Serves UnitTestHistory HTML reports | 8090 |
 | `otel-collector` | Receives pipeline spans (OTLP), derives spanmetrics | 127.0.0.1:4317/4318 |
 | `victoriatraces` | Trace storage, Jaeger Query API | 127.0.0.1:10428 |
 | `victoriametrics` | Spanmetrics storage, Prometheus API | 127.0.0.1:8428 |
