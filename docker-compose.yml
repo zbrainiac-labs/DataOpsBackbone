@@ -238,7 +238,7 @@ services:
       DT_DATASOURCE_USERNAME: dtrack
       DT_DATASOURCE_PASSWORD: ${DTRACK_DB_PASSWORD:?set DTRACK_DB_PASSWORD in .env}
     ports:
-      - "127.0.0.1:8081:8080"  # 8080 is taken by nginx-server
+      - "127.0.0.1:8091:8080"
     volumes:
       - dtrack_data:/data
     networks:
@@ -250,7 +250,7 @@ services:
     restart: unless-stopped
     environment:
       # Called by the browser, so it must be the host-published API port
-      API_BASE_URL: http://localhost:8081
+      API_BASE_URL: http://localhost:8091
     ports:
       - "127.0.0.1:8082:8080"
     networks:
