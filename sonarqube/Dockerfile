@@ -1,5 +1,5 @@
 # docker build -t brainiac/sonarqube ./sonarqube
-FROM sonarqube:26.11.0.134175-community
+FROM sonarqube:community
 
 USER root
 
