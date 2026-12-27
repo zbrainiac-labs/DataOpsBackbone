@@ -24,7 +24,7 @@ services:
       - sonarnet
 
   db:
-    image: postgres:17.11
+    image: cgr.dev/zbrainiac-labs/postgres:17.12
     container_name: sonarqube_db
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
