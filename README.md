@@ -547,7 +547,7 @@ bash local-ci/snow-config.sh | gh secret set SNOW_CONFIG_B64 --org zbrainiac-lab
 | SonarQube | 10.0+ | 26.11 (Community Build) | Scanner 8.x requires 10+ |
 | Sonar Scanner CLI | 8.0.0 | 8.3.1.16491 | Use 5.x for SonarQube 9.x |
 | SQLFluff | 3.0+ | 4.5 | Snowflake dialect |
-| GitHub Actions Runner | 2.327+ | 2.338.2 | Self-hosted, Linux x64/arm64; Node 24 actions |
+| GitHub Actions Runner | 2.327+ | 2.339.1 | Self-hosted, Linux x64/arm64; Node 24 actions |
 | Docker Compose | v2+ | v2.x | No `version:` key needed |
 | PostgreSQL | 15+ | 17.11 | SonarQube backend |
 | Python | 3.10+ | 3.14 | Runner image (Ubuntu 26.04, venv in /opt/venv) |
