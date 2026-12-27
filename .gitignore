@@ -12,6 +12,8 @@ SNOW_CONFIG_B64
 sqlfluff/lint_report.json
 /dependencies/
 /unitth-store/
+/backups/
+/agent-optimization/
 /archive/
 /sonarqube/db-init/
 .coverage

@@ -10,12 +10,12 @@
 # Build Go tools from source with a current toolchain: the released binaries
 # are compiled with old Go/x/net versions that Trivy flags. Runs on the build
 # host's platform and cross-compiles for the target (no emulation).
-FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie AS gotools
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie AS gotools
 ARG TARGETOS
 ARG TARGETARCH
-ARG YQ_VERSION=v4.54.1
+ARG YQ_VERSION=v4.55.1
 ARG OTEL_CLI_VERSION=v0.4.5
-ARG ACT_VERSION=v0.2.98
+ARG ACT_VERSION=v0.2.99
 ENV CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH}
 RUN set -eux; \
   git clone --depth 1 --branch "${YQ_VERSION}" https://github.com/mikefarah/yq /src/yq; \
@@ -28,6 +28,7 @@ RUN set -eux; \
   go build -trimpath -ldflags="-s -w" -o /out/otel-cli .; \
   git clone --depth 1 --branch "${ACT_VERSION}" https://github.com/nektos/act /src/act; \
   cd /src/act; \
+  go get golang.org/x/net@latest && go mod tidy; \
   go build -trimpath -ldflags="-s -w -X main.version=${ACT_VERSION#v}" -o /out/act .
 
 # Base image
@@ -35,7 +36,7 @@ FROM eclipse-temurin:21.0.13_9-jre-resolute
 
 # Set build arguments
 ARG TARGETARCH
-ARG RUNNER_VERSION="2.338.2"
+ARG RUNNER_VERSION="2.339.1"
 ARG DEBIAN_FRONTEND=noninteractive
 
 # Debug output
@@ -98,7 +99,7 @@ RUN python3 -m venv "$VIRTUAL_ENV" && \
 
 # Local CI support (local-ci/run.sh): node on PATH for JS actions under act,
 # plus the docker CLI so this image can also serve the local-ci service (act: gotools stage)
-ARG DOCKER_CLI_VERSION=29.10.0
+ARG DOCKER_CLI_VERSION=29.10.2
 RUN set -eux; \
   ln -sf /home/docker/actions-runner/externals/node24/bin/node /usr/local/bin/node; \
   if [ "${TARGETARCH}" = "arm64" ]; then DOCKER_ARCH=aarch64; else DOCKER_ARCH=x86_64; fi; \

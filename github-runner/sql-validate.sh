@@ -64,7 +64,11 @@ else
 fi
 UTC_TIMESTAMP=$(date -u +"%Y-%m-%dT%H%M%SZ")
 START_EPOCH_MS=$(($(date +%s) * 1000))
-TESTSUITE_NAME="${GITHUB_OWNER:-UnknownOwner}_${GITHUB_REPO:-${PROJECT_KEY:-UnknownRepo}}_SQLValidation"
+# Project = the repository this job runs for. GITHUB_REPOSITORY (owner/repo, always set by
+# GitHub Actions, current name after a transfer) wins over the runner's GITHUB_OWNER, which is
+# the account the runner is registered to; the old variables remain the fallback outside Actions.
+REPO_ID="${GITHUB_REPOSITORY:-${GITHUB_OWNER:-UnknownOwner}/${GITHUB_REPO:-${PROJECT_KEY:-UnknownRepo}}}"
+TESTSUITE_NAME="${REPO_ID//\//_}_SQLValidation"
 log_info "TESTSUITE_NAME: $TESTSUITE_NAME"
 
 # --- Runtime detection ---
@@ -268,15 +272,21 @@ if ! { mkdir -p "$WORKSPACE_DIR/sql-unit-reports" && cp "$CTRF_REPORT_FILE" "$WO
   log_warn "Could not copy the CTRF report into the workspace"
 fi
 
-# Store name = project (owner_repo), file-system safe; must match migrate-ctrf-history.sh.
+# Project id = owner_repo, file-system safe; must match the project ids migrated from the JSON stores.
 STORE_NAME="${TESTSUITE_NAME%_SQLValidation}"
-STORE_FILE="$STORE_DIR/${STORE_NAME//[^A-Za-z0-9._-]/_}.json"
+PROJECT_ID="${STORE_NAME//[^A-Za-z0-9._-]/_}"
+# One SQLite run store shared by all projects.
+STORE_DB="$STORE_DIR/unitth.db"
 mkdir -p "$STORE_DIR"
-log_info "STORE_FILE: $STORE_FILE"
+log_info "STORE_DB: $STORE_DB (project $PROJECT_ID)"
 UNITTH_LOG=$(mktemp)
-log_info "Executing: java -Dunitth.report.dir=\"$REPORT_DIR\" -jar unitth.jar --store \"$STORE_FILE\" --store-dir \"$STORE_DIR\" --ctrf $REPORT_SUBDIR"
-(cd /usr/local/bin && java -Dunitth.report.dir="$REPORT_DIR" -jar unitth.jar \
-    --store "$STORE_FILE" --store-dir "$STORE_DIR" --ctrf "$REPORT_SUBDIR") 2>&1 | tee "$UNITTH_LOG" \
+log_info "Executing: java -jar unitth.jar --store \"$STORE_DB\" --project \"$PROJECT_ID\" --ingest-only --ctrf $REPORT_SUBDIR"
+(cd /usr/local/bin && java -jar unitth.jar \
+    --store "$STORE_DB" --project "$PROJECT_ID" --ingest-only --ctrf "$REPORT_SUBDIR") 2>&1 | tee "$UNITTH_LOG" \
+  || log_warn "unitth ingest failed (non-critical)"
+# Report over all projects in the store.
+log_info "Executing: java -Dunitth.report.dir=\"$REPORT_DIR\" -jar unitth.jar --store \"$STORE_DB\""
+(cd /usr/local/bin && java -Dunitth.report.dir="$REPORT_DIR" -jar unitth.jar --store "$STORE_DB") 2>&1 \
   || log_warn "unitth report generation failed (non-critical)"
 
 # Delete the run folder only if UnitTH confirmed it stored this one run, and
