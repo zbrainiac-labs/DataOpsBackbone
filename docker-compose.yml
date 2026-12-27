@@ -1,6 +1,6 @@
 services:
   sonarqube:
-    image: sonarqube:community
+    image: brainiac/sonarqube
     container_name: sonarqube
     depends_on:
       db:
