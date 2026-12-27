@@ -108,6 +108,7 @@ jobs:
           SONAR_JDBC_USERNAME=sonar
           SONAR_ADMIN_PASS=Ci-$(pw)-Aa1!
           GRAFANA_ADMIN_PASSWORD=$(pw)
+          DTRACK_DB_PASSWORD=$(pw)
           EOF
           echo "SONAR_JDBC_PASSWORD=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)" >> .env
           docker compose --env-file .env up -d --wait sonarqube db
