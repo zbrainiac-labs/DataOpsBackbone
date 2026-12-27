@@ -91,6 +91,12 @@ jobs:
           image-ref: ${{ env.SONAR_IMAGE }}:latest
           severity: CRITICAL,HIGH
           exit-code: 0
+      - name: Log in to Chainguard registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: cgr.dev
+          username: ${{ secrets.CGR_USERNAME }}
+          password: ${{ secrets.CGR_PASSWORD }}
       - name: Start SonarQube stack
         run: |
           sudo sysctl -w vm.max_map_count=524288  # Elasticsearch inside SonarQube

@@ -1,4 +1,10 @@
 version: 2
+registries:
+  chainguard:
+    type: docker-registry
+    url: https://cgr.dev
+    username: ${{secrets.CGR_USERNAME}}
+    password: ${{secrets.CGR_PASSWORD}}
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -24,6 +30,8 @@ updates:
   # on every observability bump (VictoriaTraces is pre-1.0: minors may break).
   - package-ecosystem: "docker-compose"
     directory: "/"
+    registries:
+      - chainguard
     schedule:
       interval: "monthly"
     groups:
