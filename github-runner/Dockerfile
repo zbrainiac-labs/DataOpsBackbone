@@ -32,7 +32,7 @@ RUN set -eux; \
   go build -trimpath -ldflags="-s -w -X main.version=${ACT_VERSION#v}" -o /out/act .
 
 # Base image
-FROM eclipse-temurin:21.0.13_9-jre-resolute
+FROM eclipse-temurin:21.0.13.1_2-jre-resolute
 
 # Set build arguments
 ARG TARGETARCH
