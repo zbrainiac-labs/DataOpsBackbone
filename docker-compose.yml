@@ -199,7 +199,7 @@ services:
   # One-shot: idempotently create the dtrack role + database (initdb.d only runs
   # on a fresh volume, so it can't be used for an existing `db`).
   dtrack-db-init:
-    image: postgres:17.11
+    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:17.12
     restart: "no"
     depends_on:
       db:
