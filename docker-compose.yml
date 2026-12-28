@@ -24,7 +24,7 @@ services:
       - sonarnet
 
   db:
-    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:v19.0
+    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:17.12
     container_name: sonarqube_db
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -199,7 +199,7 @@ services:
   # One-shot: idempotently create the dtrack role + database (initdb.d only runs
   # on a fresh volume, so it can't be used for an existing `db`).
   dtrack-db-init:
-    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:v19.0
+    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:17.12
     restart: "no"
     depends_on:
       db:
