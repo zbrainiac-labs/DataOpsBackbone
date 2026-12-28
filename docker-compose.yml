@@ -24,7 +24,7 @@ services:
       - sonarnet
 
   db:
-    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:17.12
+    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:v19.0
     container_name: sonarqube_db
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -157,7 +157,7 @@ services:
       - otelnet
 
   grafana:
-    image: grafana/grafana:13.4.1
+    image: cgr.dev/zbrainiac-labs/grafana:latest
     container_name: grafana
     restart: unless-stopped
     depends_on: [victoriatraces, victoriametrics]
@@ -199,7 +199,7 @@ services:
   # One-shot: idempotently create the dtrack role + database (initdb.d only runs
   # on a fresh volume, so it can't be used for an existing `db`).
   dtrack-db-init:
-    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:17.12
+    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:v19.0
     restart: "no"
     depends_on:
       db:
