@@ -24,7 +24,7 @@ services:
       - sonarnet
 
   db:
-    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:17.12
+    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:v19.0
     container_name: sonarqube_db
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -105,7 +105,7 @@ services:
   # runners -> otel-collector -> VictoriaTraces (spans) + VictoriaMetrics (spanmetrics)
   # -> Grafana http://localhost:3000. All ports bound to localhost only.
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.166.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     container_name: otel-collector
     restart: unless-stopped
     command: ["--config=/etc/otelcol/config.yaml"]
@@ -141,7 +141,7 @@ services:
       - otelnet
 
   victoriametrics:
-    image: victoriametrics/victoria-metrics:v1.157.0
+    image: victoriametrics/victoria-metrics:v1.159.0
     container_name: victoriametrics
     restart: unless-stopped
     command:
@@ -157,7 +157,7 @@ services:
       - otelnet
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: cgr.dev/zbrainiac-labs/grafana:13.4.1
     container_name: grafana
     restart: unless-stopped
     depends_on: [victoriatraces, victoriametrics]
@@ -199,7 +199,7 @@ services:
   # One-shot: idempotently create the dtrack role + database (initdb.d only runs
   # on a fresh volume, so it can't be used for an existing `db`).
   dtrack-db-init:
-    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:17.12
+    image: cgr.dev/3e12cced33b00792468793b4dce43dc62e253f5b/postgres:v19.0
     restart: "no"
     depends_on:
       db:
@@ -223,7 +223,7 @@ services:
       - sonarnet
 
   dtrack-apiserver:
-    image: ghcr.io/dependencytrack/apiserver:5.2.1
+    image: ghcr.io/dependencytrack/apiserver:5.2.3
     container_name: dtrack-apiserver
     restart: unless-stopped
     depends_on:
@@ -245,7 +245,7 @@ services:
       - sonarnet
 
   dtrack-frontend:
-    image: ghcr.io/dependencytrack/frontend:5.2.1
+    image: ghcr.io/dependencytrack/frontend:5.2.3
     container_name: dtrack-frontend
     restart: unless-stopped
     environment:
